@@ -27,6 +27,9 @@ sealed interface Ekran {
     data object Sonuc : Ekran
 }
 
+/** Her gün ücretsiz sesli dinleme sayısı (sonrası isteğe bağlı ödüllü reklamla 30 dk sınırsız) */
+const val SES_UCRETSIZ = 3
+
 /** Onay / bilgi penceresi */
 data class Uyari(val baslik: String, val mesaj: String, val evet: String? = null, val is_: (() -> Unit)? = null)
 
@@ -94,6 +97,7 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
         if (uyari != null) { uyari = null; return true }
         sus()
         val e = ekran
+        if (e is Ekran.KonuE && ++konuCikis % 3 == 0) molaReklami()
         if (e == Ekran.TestE && test?.tur == "incele") { incelemeBitti(); return true }
         if (yigin.size > 1) { yigin.removeAt(yigin.lastIndex); return true }
         if (e == Ekran.Konular || e == Ekran.Istatistik || e == Ekran.Sonuc || e is Ekran.DersE || e is Ekran.KonuE || e == Ekran.TestE) { yigin.clear(); yigin.add(Ekran.Ana); return true }
@@ -180,7 +184,12 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
         testDegis(t.copy(cevap = cevap))
     }
     fun gitSoru(i: Int) { val t = test ?: return; if (i in t.ids.indices) { sus(); testDegis(t.copy(i = i)) } }
-    fun sonraki() { val t = test ?: return; gitSoru(t.i + 1) }
+    fun sonraki() {
+        val t = test ?: return
+        // Alıştırmada her 20 cevaplı sorudan sonra, soru geçişinde (sınav simülasyonunda ve incelemede asla)
+        if (t.tur == "pratik" && t.cevap.getOrElse(t.i) { -1 } >= 0 && ++cevapSayaci >= 20) { cevapSayaci = 0; molaReklami() }
+        gitSoru(t.i + 1)
+    }
     fun onceki() { val t = test ?: return; gitSoru(t.i - 1) }
 
     fun bitir(zorla: Boolean) {
@@ -247,14 +256,45 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
     }
     fun konuDinle(k: Konu) {
         if (sesCalisiyor) { sus(); return }
-        oku(listOf("baslik" to k.b + ".") + k.p.mapIndexed { i, p -> "p$i" to p })
+        sesliIzin { oku(listOf("baslik" to k.b + ".") + k.p.mapIndexed { i, p -> "p$i" to p }) }
     }
     fun soruOku() {
         if (sesCalisiyor) { sus(); return }
         val t = test ?: return; val q = BY[t.ids[t.i]] ?: return
         val siklar = if (q.c.all { it.isBlank() }) listOf("Şıklar resimde.") else q.c.mapIndexed { i, c -> "${HARF[i]} şıkkı: ${c.ifBlank { "resimde" }}." }
-        oku(listOf("soru" to q.s) + siklar.mapIndexed { i, m -> "s$i" to m })
+        sesliIzin { oku(listOf("soru" to q.s) + siklar.mapIndexed { i, m -> "s$i" to m }) }
     }
+
+    /* ---------- reklam kuralları ----------
+     * Sesli dinleme: her gün 3 ücretsiz; sonra isteğe bağlı ödüllü reklam → 30 dk sınırsız. Reklam yüklenemezse yine dinletilir.
+     * Geçiş reklamı yalnız doğal molalarda: test bitince, her 3 konu çıkışında, alıştırmada her 20 cevapta (sıklık sınırı platformda). */
+    private val acilis = simdiMs()
+    private var konuCikis = 0
+    private var cevapSayaci = 0
+    private fun bugun() = yerelTarih(simdiMs()).let { "${it[0]}-${it[1]}-${it[2]}" }
+    val sesSinirsizKalan: Long get() = ((Depo.oku("sesSinirsiz")?.toLongOrNull() ?: 0L) - simdiMs()).coerceAtLeast(0)
+    private fun sesHakkiVar(): Boolean {
+        if (sesSinirsizKalan > 0) return true
+        return Depo.oku("sesGun") != bugun() || (Depo.oku("sesSayi")?.toIntOrNull() ?: 0) < SES_UCRETSIZ
+    }
+    private fun sesSay() {
+        if (sesSinirsizKalan > 0) return
+        val sayi = if (Depo.oku("sesGun") == bugun()) (Depo.oku("sesSayi")?.toIntOrNull() ?: 0) else 0
+        Depo.yaz("sesGun", bugun()); Depo.yaz("sesSayi", (sayi + 1).toString())
+    }
+    private fun sesliIzin(dinle: () -> Unit) {
+        if (sesHakkiVar()) { sesSay(); dinle(); return }
+        onay("Sesli dinleme", "Bugünkü $SES_UCRETSIZ ücretsiz sesli dinleme hakkını kullandın. Kısa bir reklam izle, 30 dakika boyunca sınırsız dinle.", "Reklam izle") {
+            OdulluReklam.goster { s ->
+                if (s == "odul" || s == "yok") {
+                    Depo.yaz("sesSinirsiz", (simdiMs() + 30 * 60 * 1000L).toString())
+                    toast = "30 dakika sınırsız sesli dinleme açıldı"
+                    dinle()
+                } else toast = "Reklam sonuna kadar izlenmedi"
+            }
+        }
+    }
+    private fun molaReklami() { if (simdiMs() - acilis > 60_000) GecisReklami.goster() }
 
     /* ---------- pencereler ---------- */
     fun onay(baslik: String, mesaj: String, evet: String, is_: () -> Unit) { uyari = Uyari(baslik, mesaj, evet, is_) }

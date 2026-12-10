@@ -31,8 +31,14 @@ expect object Ses {
 @Composable
 expect fun ReklamSeridi()
 
-/** Tam ekran (geçiş) reklamı: hazırsa gösterir, gösterdiyse true. */
+/** Tam ekran (geçiş) reklamı: hazırsa gösterir, gösterdiyse true. Sıklık sınırı (2 dk, açılışta 1 dk yok) platform tarafında. */
 expect object GecisReklami { fun goster(): Boolean }
+
+/**
+ * Ödüllü reklam: kullanıcı kendisi seçerek izler.
+ * sonuc: "odul" = sonuna kadar izledi · "vazgecti" = erken kapattı · "yok" = reklam yüklenemedi (kullanıcı cezalandırılmaz).
+ */
+expect object OdulluReklam { fun goster(sonuc: (String) -> Unit) }
 
 /** Hesap durumu (Firebase Authentication) */
 data class HesapBilgi(val giris: Boolean = false, val anonim: Boolean = false, val eposta: String = "", val ad: String = "", val yontem: String = "")

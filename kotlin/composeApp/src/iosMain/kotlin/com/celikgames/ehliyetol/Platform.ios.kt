@@ -40,6 +40,8 @@ interface IosKopru {
     /** Alt şerit reklam görünümü (GADBannerView) */
     fun seritGorunum(): UIView
     fun gecisGoster(): Boolean
+    /** Ödüllü reklam; sonuc: odul | vazgecti | yok */
+    fun odulluGoster(sonuc: (String) -> Unit)
 }
 
 object IosAyar { var kopru: IosKopru? = null }
@@ -119,11 +121,19 @@ actual fun ReklamSeridi() {
     UIKitView(factory = { k.seritGorunum() }, modifier = Modifier.fillMaxWidth().height(50.dp))
 }
 
+actual object OdulluReklam {
+    actual fun goster(sonuc: (String) -> Unit) {
+        val k = IosAyar.kopru
+        if (k == null || gosterimModu()) { sonuc("yok"); return }
+        k.odulluGoster(sonuc)
+    }
+}
+
 actual object GecisReklami {
     private var son = 0L
-    /** Test bitince: en fazla 3 dakikada bir */
+    /** Doğal molalarda: en fazla 2 dakikada bir */
     actual fun goster(): Boolean {
-        if (simdiMs() - son < 3 * 60 * 1000L) return false
+        if (simdiMs() - son < 2 * 60 * 1000L) return false
         val ok = IosAyar.kopru?.gecisGoster() ?: false
         if (ok) son = simdiMs()
         return ok

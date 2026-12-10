@@ -34,6 +34,8 @@ kotlin {
             implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.7.0"))
             implementation("com.google.firebase:firebase-auth")
             implementation("com.google.firebase:firebase-firestore")
+            // App Check: istek gerçek (Play'den inmiş) uygulamadan mı? Yayında Play Integrity; deneme sürümünde debug sağlayıcı (aşağıda)
+            implementation("com.google.firebase:firebase-appcheck-playintegrity")
             // Google ile giriş: Android Credential Manager
             implementation("androidx.credentials:credentials:1.3.0")
             implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
@@ -42,6 +44,12 @@ kotlin {
             implementation("com.google.android.gms:play-services-ads:23.6.0")
         }
     }
+}
+
+// App Check debug sağlayıcısı yalnız deneme sürümüne girer (yayın sürümünde yok); MainActivity yansıma ile yükler
+dependencies {
+    "debugImplementation"(platform("com.google.firebase:firebase-bom:33.7.0"))
+    "debugImplementation"("com.google.firebase:firebase-appcheck-debug")
 }
 
 compose.resources { packageOfResClass = "com.celikgames.ehliyetol.kaynak" }
@@ -56,8 +64,8 @@ android {
         applicationId = "com.celikgames.ehliyetol"   // Play'deki Ehliyet Ol ile aynı: güncelleme olarak gider
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0"
+        versionCode = 4
+        versionName = "2.1"
         buildConfigField("boolean", "REKLAM_TEST", "true")
         // AdMob uygulama kimliği (gerçek "Ehliyet Ol"); REKLAM_TEST=true iken birimler test birimidir
         manifestPlaceholders["admobUygulama"] = "ca-app-pub-6396011409934303~9649126747"

@@ -4,18 +4,23 @@ import GoogleMobileAds
 import ComposeApp
 
 /// Kotlin'in IosKopru arayüzünün iPhone karşılığı: Google Mobile Ads.
-final class Kopru: NSObject, IosKopru {
+final class Kopru: NSObject, IosKopru, GADFullScreenContentDelegate {
     static let paylasilan = Kopru()
 
     // Reklam birimleri (AdMob "Ehliyet Ol iOS" ~9127568365). Deneme (Debug) derlemesinde Google'ın test birimleri.
     #if DEBUG
     private let seritBirimi = "ca-app-pub-3940256099942544/2435281174"
     private let gecisBirimi = "ca-app-pub-3940256099942544/4411468910"
+    private let odulluBirimi = "ca-app-pub-3940256099942544/1712485313"
     #else
     private let seritBirimi = "ca-app-pub-6396011409934303/4122266653"
     private let gecisBirimi = "ca-app-pub-6396011409934303/2682734462"
+    private let odulluBirimi = "ca-app-pub-6396011409934303/5815923017"
     #endif
     private var gecis: GADInterstitialAd?
+    private var odullu: GADRewardedAd?
+    private var odulSonuc: ((String) -> Void)?
+    private var odulKazandi = false
     private var reklamBasladi = false
 
     /// Gösterim modu (yalnız simülatör testi, CI ortam değişkeni): reklam ve takip izni penceresi yok — mağaza ekran görüntüleri için
@@ -27,9 +32,36 @@ final class Kopru: NSObject, IosKopru {
         reklamBasladi = true
         ATTrackingManager.requestTrackingAuthorization { _ in
             DispatchQueue.main.async {
-                GADMobileAds.sharedInstance().start { _ in self.gecisYukle() }
+                GADMobileAds.sharedInstance().start { _ in self.gecisYukle(); self.odulluYukle() }
             }
         }
+    }
+
+    // MARK: ödüllü reklam (kullanıcı kendisi seçer: sesli dinleme için 30 dk sınırsız)
+    private func odulluYukle() {
+        GADRewardedAd.load(withAdUnitID: odulluBirimi, request: GADRequest()) { ad, _ in
+            self.odullu = ad
+            self.odullu?.fullScreenContentDelegate = self
+        }
+    }
+    func odulluGoster(sonuc: @escaping (String) -> Void) {
+        guard let ad = odullu, let kok = Kopru.ustDenetleyici() else { odulluYukle(); sonuc("yok"); return }
+        odullu = nil
+        odulKazandi = false
+        odulSonuc = sonuc
+        ad.present(fromRootViewController: kok) { self.odulKazandi = true }
+    }
+    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
+        guard ad is GADRewardedAd else { return }
+        let s = odulSonuc; odulSonuc = nil
+        s?(odulKazandi ? "odul" : "vazgecti")
+        odulluYukle()
+    }
+    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        guard ad is GADRewardedAd else { return }
+        let s = odulSonuc; odulSonuc = nil
+        s?("yok")
+        odulluYukle()
     }
     private func gecisYukle() {
         GADInterstitialAd.load(withAdUnitID: gecisBirimi, request: GADRequest()) { ad, _ in self.gecis = ad }

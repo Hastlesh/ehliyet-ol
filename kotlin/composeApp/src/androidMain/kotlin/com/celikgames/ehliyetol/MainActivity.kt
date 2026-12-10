@@ -6,6 +6,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import com.google.firebase.appcheck.AppCheckProviderFactory
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
@@ -16,6 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidBaglam.ctx = applicationContext
         AndroidBaglam.etkinlik = WeakReference(this)
+        appCheckKur()
         Ses.kur()
         AdMob.baslat(this)
         durum = UygulamaDurum(lifecycleScope)
@@ -26,6 +30,22 @@ class MainActivity : ComponentActivity() {
             }
         })
         setContent { App(durum) }
+    }
+
+    /**
+     * Firebase App Check: hesap ve bulut yedeği isteklerine "gerçek uygulama" kanıtı ekler.
+     * Yayın: Play Integrity. Deneme (.deneme): debug sağlayıcı — ilk açılışta logcat'e yazdığı
+     * belirteç Firebase Console > App Check > Debug tokens'a eklenmeli. Firebase yoksa (ayar dosyası yok) sessizce geçer.
+     */
+    private fun appCheckKur() {
+        runCatching {
+            val ac = FirebaseAppCheck.getInstance()
+            val fabrika: AppCheckProviderFactory = if (BuildConfig.DEBUG)
+                Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
+                    .getMethod("getInstance").invoke(null) as AppCheckProviderFactory
+            else PlayIntegrityAppCheckProviderFactory.getInstance()
+            ac.installAppCheckProviderFactory(fabrika)
+        }
     }
 
     override fun onResume() { super.onResume(); AndroidBaglam.etkinlik = WeakReference(this) }
