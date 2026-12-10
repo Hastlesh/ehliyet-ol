@@ -10,7 +10,7 @@ permissions:
 concurrency: { group: ios, cancel-in-progress: false }
 jobs:
   yukle:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     defaults: { run: { working-directory: kotlin } }
     env:

@@ -22,17 +22,31 @@ final class Kopru: NSObject, IosKopru, GADFullScreenContentDelegate {
     private var odulSonuc: ((String) -> Void)?
     private var odulKazandi = false
     private var reklamBasladi = false
+    private var izinSoruluyor = false
+    private var bekleyenSeritler: [GADBannerView] = []
 
     /// Gösterim modu (yalnız simülatör testi, CI ortam değişkeni): reklam ve takip izni penceresi yok — mağaza ekran görüntüleri için
     static let gosterim = ProcessInfo.processInfo.environment["EHLIYETOL_GOSTERIM"] == "1"
 
-    /// Önce Apple'ın takip izni sorulur (iOS 14.5+ zorunlu), cevap ne olursa olsun reklamlar başlar (izin yoksa kişiselleştirilmemiş).
+    /// Önce Apple'ın takip izni sorulur (iOS 14.5+ zorunlu). Pencere yalnız uygulama etkinken ve 1 sn sonra istenir;
+    /// sistem cevapsız dönerse (notDetermined) bir sonraki öne gelişte tekrar sorulur. Hiçbir reklam cevaptan önce yüklenmez.
     func reklamlariBaslat() {
-        guard !reklamBasladi, !Kopru.gosterim else { return }
-        reklamBasladi = true
-        ATTrackingManager.requestTrackingAuthorization { _ in
-            DispatchQueue.main.async {
-                GADMobileAds.sharedInstance().start { _ in self.gecisYukle(); self.odulluYukle() }
+        guard !reklamBasladi, !izinSoruluyor, !Kopru.gosterim else { return }
+        izinSoruluyor = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard UIApplication.shared.applicationState == .active else { self.izinSoruluyor = false; return }
+            ATTrackingManager.requestTrackingAuthorization { durum in
+                DispatchQueue.main.async {
+                    self.izinSoruluyor = false
+                    if durum == .notDetermined { return }
+                    guard !self.reklamBasladi else { return }
+                    self.reklamBasladi = true
+                    GADMobileAds.sharedInstance().start { _ in
+                        self.gecisYukle(); self.odulluYukle()
+                        self.bekleyenSeritler.forEach { $0.load(GADRequest()) }
+                        self.bekleyenSeritler.removeAll()
+                    }
+                }
             }
         }
     }
@@ -71,7 +85,7 @@ final class Kopru: NSObject, IosKopru, GADFullScreenContentDelegate {
         let b = GADBannerView(adSize: GADCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(UIScreen.main.bounds.width))
         b.adUnitID = seritBirimi
         b.rootViewController = Kopru.ustDenetleyici()
-        b.load(GADRequest())
+        if reklamBasladi { b.load(GADRequest()) } else { bekleyenSeritler.append(b) }
         return b
     }
     func gecisGoster() -> Bool {
