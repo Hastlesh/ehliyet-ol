@@ -138,8 +138,11 @@ fun AnaEkran(d: UygulamaDurum) {
             Ayrac()
             Satir("Konu anlatımı", "${d.konular.size} konu · sesli dinle", Icons.Rounded.Headphones) { d.git(Ekran.Konular) }
         }
-        Soluk("Sorular, Millî Eğitim Bakanlığının 2012–2016 yıllarında yayımladığı sürücü sınavlarından alınmıştır; güncelliği şüpheli sorular çıkarılmıştır. " +
-            "Konu anlatımları ve Trafik Adabı alıştırma soruları uygulamaya aittir. Bu uygulama resmî değildir; MEB ile bağlantısı yoktur.", Modifier.padding(4.dp), 12)
+        Bolum("Resmî kaynaklar", ikon = Icons.Rounded.Verified)
+        Soluk(RESMI_DEGIL_YAZI, Modifier.padding(horizontal = 4.dp), 12)
+        KaynaklarListesi()
+        Soluk("Sorular, Millî Eğitim Bakanlığının 2012–2016 yıllarında yayımladığı sürücü sınavlarından (odsgm.meb.gov.tr) alınmıştır; güncelliği şüpheli sorular çıkarılmıştır. " +
+            "Konu anlatımları ve Trafik Adabı alıştırma soruları uygulamaya aittir ve 2918 sayılı Karayolları Trafik Kanunu ile ilgili mevzuata dayanır.", Modifier.padding(4.dp), 12)
     }
 }
 
@@ -189,6 +192,9 @@ fun KonularEkrani(d: UygulamaDurum) {
                 }
             }
         }
+        Bolum("Resmî kaynaklar", ikon = Icons.Rounded.Verified)
+        Soluk(RESMI_DEGIL_YAZI, Modifier.padding(horizontal = 4.dp), 12)
+        KaynaklarListesi()
     }
 }
 
@@ -223,6 +229,7 @@ fun KonuEkrani(d: UygulamaDurum, id: String) {
                     fontSize = 16.sp, lineHeight = 25.sp)
             }
             if (!ses) Soluk("Sesli okuma için telefonda Türkçe ses motoru gerekli (Ayarlar › Metin okuma).")
+            DersKaynagi(k.d)
         }
         if (havuz > 0) Button({ d.konuTest(k) }, Modifier.fillMaxWidth().height(48.dp)) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Bu konudan soru çöz (${minOf(20, havuz)})") }
         if (sonraki != null) TextButton({ d.sus(); d.geri(); d.git(Ekran.KonuE(sonraki.id)) }, Modifier.fillMaxWidth()) { Text("Sonraki: ${sonraki.b}", textAlign = TextAlign.Center); Icon(Icons.Rounded.ChevronRight, null) }

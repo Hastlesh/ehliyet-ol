@@ -64,8 +64,8 @@ android {
         applicationId = "com.celikgames.ehliyetol"   // Play'deki Ehliyet Ol ile aynı: güncelleme olarak gider
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.1"
+        versionCode = 5
+        versionName = "2.2"
         buildConfigField("boolean", "REKLAM_TEST", "true")
         // AdMob uygulama kimliği (gerçek "Ehliyet Ol"); REKLAM_TEST=true iken birimler test birimidir
         manifestPlaceholders["admobUygulama"] = "ca-app-pub-6396011409934303~9649126747"
