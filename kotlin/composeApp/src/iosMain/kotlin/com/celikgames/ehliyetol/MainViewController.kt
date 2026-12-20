@@ -11,7 +11,7 @@ fun MainViewController(kopru: IosKopru?) = ComposeUIViewController {
     val kapsam = rememberCoroutineScope()
     val durum = remember {
         gosterimHazirla()
-        UygulamaDurum(kapsam).also { d -> ortam("EHLIYETOL_TEMA")?.let { d.temaAyarla(it) } }
+        UygulamaDurum(kapsam).also { d -> ortam("EHLIYETOL_TEMA")?.let { d.temaAyarla(it) }; if (ortam("EHLIYETOL_ORNEK") != "1") d.bildirimKur() }
     }
     App(durum)
 }

@@ -37,6 +37,8 @@ data class Ilerleme(
     val tema: String = "",
     val girisGoruldu: Boolean = false,
     val sonYedek: Long = 0,
+    /** günlük çalışma hatırlatması: gün içi dakika, 0 = kapalı */
+    val hatirlatmaDakika: Int = 0,
 )
 
 @Serializable

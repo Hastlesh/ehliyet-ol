@@ -4,6 +4,9 @@
     <!-- Reklam kimliği izni AdMob için gerekli -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Günlük çalışma hatırlatması (yerel bildirim, sunucu yok) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Android 11+: telefonun metin okuma (sesli ders) motorunu görebilmek için -->
     <queries>
         <intent>
@@ -30,6 +33,13 @@
             </intent-filter>
         </activity>
         <!-- AdMob uygulama kimliği (build.gradle.kts) -->
+        <receiver android:name=".BildirimAlicisi" android:exported="false" />
+        <receiver android:name=".AcilisAlicisi" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobUygulama}" />
     </application>
 </manifest>

@@ -206,6 +206,8 @@ fun IstatistikEkrani(d: UygulamaDurum) {
         if (Hesap.destekli) HesapBolumu(d)
         Bolum("Ayarlar")
         Liste {
+            Satir("Günlük hatırlatma", ikon = Icons.Rounded.Notifications, ok = false, sag = { Soluk(if (st.hatirlatmaDakika > 0) saatEki(st.hatirlatmaDakika) else "Kapalı", boyut = 14) }) { d.hatirlatmaDegis() }
+            Ayrac()
             Satir("Görünüm", ikon = Icons.Rounded.Contrast, ok = false, sag = { Soluk(when (st.tema) { "acik" -> "Açık"; "koyu" -> "Koyu"; else -> "Telefona uy" }, boyut = 14) }) { d.temaDegis() }
             Ayrac()
             Satir("İlerlemeyi sıfırla", ikon = Icons.Rounded.RestartAlt, ikonRenk = R.yanlis, baslikRenk = R.yanlis, ok = false) { d.sifirla() }

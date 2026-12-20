@@ -77,7 +77,30 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
         delay(1500); esitle()   // girişliyse açılışta buluttaki yedekle birleştir
     }
 
-    private fun kaydet() { Depo.yaz("ilerleme", JSON.encodeToString(Ilerleme.serializer(), st)) }
+    private fun kaydet() { Depo.yaz("ilerleme", JSON.encodeToString(Ilerleme.serializer(), st)); bildirimKur() }
+
+    private var sonPlan: String? = null
+
+    /** Plan değiştiyse telefondaki hatırlatmaları yeniden kurar */
+    fun bildirimKur() {
+        val p = hatirlatmaPlani(st, simdiMs())
+        val imza = p.joinToString("|") { "${it.yil}-${it.ay}-${it.gun}-${it.dakika}-${it.metin}" }
+        if (imza == sonPlan) return
+        sonPlan = imza
+        runCatching { Bildirim.kur(p) }
+    }
+
+    /** Ayarlar'daki satır: Kapalı → 09.00 → 13.00 → 18.00 → 20.00 → 21.30 → Kapalı. Açarken izin istenir. */
+    fun hatirlatmaDegis() {
+        val i = HATIRLATMA_SAATLERI.indexOf(st.hatirlatmaDakika)
+        val yeni = if (i == HATIRLATMA_SAATLERI.lastIndex) 0 else HATIRLATMA_SAATLERI[i + 1]
+        if (yeni == 0) { stDegis { it.copy(hatirlatmaDakika = 0) }; return }
+        if (st.hatirlatmaDakika > 0) { stDegis { it.copy(hatirlatmaDakika = yeni) }; return }
+        Bildirim.izinIste { ok ->
+            if (ok) stDegis { it.copy(hatirlatmaDakika = yeni) }
+            else bilgi("Bildirim izni kapalı. Hatırlatma için telefon ayarlarından Ehliyet Ol bildirimlerini aç.")
+        }
+    }
     private fun testKaydet() { Depo.yaz("test", test?.let { JSON.encodeToString(Test.serializer(), it) }) }
     private fun stDegis(f: (Ilerleme) -> Ilerleme) { st = f(st); kaydet() }
     private fun testDegis(t: Test?) { test = t; testKaydet() }
